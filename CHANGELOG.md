@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.2 (DATE)
+## 1.0.2 (2026-12-24)
 
 This release fixes answers that came from the wrong record or gave a number without saying what it counted. It removes no command, option or JSON field.
 
@@ -32,7 +32,7 @@ This release fixes answers that came from the wrong record or gave a number with
 - Side-effect and drug recall searches send openFDA one more request. A recall page after the first can need up to three, so it can fail where 1.0.1 needed only one. The error offers the same call again.
 - Most disease names that 1.0.1 refused now open a disease or offer some. Check scripts that relied on the refusal.
 - A `search gwas --trait` that finds no associations but 11 to 50 matching traits is now `absent` with exit code 1. It was `partial` with exit code 0.
-- While a server or `biomcp sync` puts a large copy in place, a question may be answered without being saved. The reply says so, and offers the same search again in place of a link to the next page.
+- While a server's renewal or `biomcp sync` puts a large copy in place, a question waits up to about three seconds to save its result, and is then answered without saving. The reply says so, and offers the same search again in place of a link to the next page. In 1.0.1 the question could wait until its time limit.
 
 See the [detailed release notes](release/notes.md).
 
