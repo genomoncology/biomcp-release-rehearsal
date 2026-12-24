@@ -26,3 +26,17 @@ Main holds everything a 1.0.2 release needs, so that the release run only confir
 - Each changelog line is checked against the program built from main, by running what it describes.
 - `make changed-schema-release-check` passes before the cut and `make schema-release-exact` after it.
 - The landing gate passes on the final commit.
+
+## Where this stands
+
+- **What changes:** the 1.0.2 entry in `CHANGELOG.md` and the saved star count. After 1664 lands, the release date and the schema baseline.
+- **What gets deleted:** nothing.
+- **What proves it:** each changelog line, run live on the program built from this branch and, for what it says about 1.0.1, on the published 1.0.1.
+
+### First part
+
+- **Changelog.** Written under `## 1.0.2 (DATE)`. It leaves out 1667 (the website's star count) and 1668 (our nightly check), which change nothing in the program.
+- **Waiting for 1664.** Two passages come from its branch, not from main: the section "Hosted servers", and the last line of "What is slower or different", about answers that are not saved. Check both again after it lands.
+- **Purple Book list: left as it is.** On December 24, 2026, FDA's download page offers November 2026 as its newest month, and BioMCP already ships November. No data file was downloaded.
+- **Star count:** 701 to 706.
+- **Release notes:** nothing to add. They already have a line for each of 1661, 1662, 1663, 1665, 1666 and 1669, and 1664 brings its own.
