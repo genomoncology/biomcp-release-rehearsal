@@ -1,10 +1,16 @@
 # Plan: BioMCP after 1.0
 
-**Paused on December 24, 2026.** BioMCP 1.0.2 is published, and [biomcp.org](https://biomcp.org) runs it. Ian: "We'll come back to it later."
+**In work: 1.0.3**, since December 26, 2026. BioMCP 1.0.2 is published, and [biomcp.org](https://biomcp.org) runs it. A user reported two faults in public issue 299, both confirmed, and Ian asked for their fixes. After 1.0.3 the project pauses again, as it did on December 24.
 
-**What wakes it:** a person reports something (a GitHub issue, an email, or Ian), the site is down or its data stops renewing, or there is a security problem. What we find ourselves becomes one line in [ideas.md](ideas.md), not a ticket and not a fix.
+**What wakes it from a pause:** a person reports something (a GitHub issue, an email, or Ian), the site is down or its data stops renewing, or there is a security problem. What we find ourselves becomes one line in [ideas.md](ideas.md), not a ticket and not a fix.
 
-**When work starts again,** first set main to the next version, as `docs/development.md` says under "Publish an approved release". The landing gate freezes the reply formats of the version that main names, and that is still 1.0.2.
+## Milestone: 1.0.3
+
+- Main names 1.0.3, before anything else lands, so that the landing gate compares replies with the published 1.0.2.
+- A disease search lists only the chosen ontology's own terms, and no suggested command is refused.
+- A drug search that finds nothing answers in its normal time, however many names the drug has.
+
+**Done when** all three have landed and Ian has been asked for his yes to publish.
 
 ## Promises
 
