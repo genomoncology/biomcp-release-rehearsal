@@ -1,5 +1,7 @@
 # Changelog
 
+## 1.0.3
+
 ## 1.0.2 (2026-12-24)
 
 This release fixes answers that came from the wrong record or gave a number without saying what it counted. It removes no command, option or JSON field.
