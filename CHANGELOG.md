@@ -1,19 +1,46 @@
 # Changelog
 
-## 1.0.3
+## 1.0.3 (2026-12-26)
 
-- `get gene CISK` used to drop the C and open KCNE1. BioMCP now checks exact names in reviewed human UniProt records first, so CISK opens SGK3 and CAPC offers both SMC4 and LRRC26. Article and trial searches now recognize HER1 as EGFR.
-- `get gene H2ABBD` used to open H2AB2, the first gene in a UniProt record that holds two. It now opens H2AB3, the gene that lists the name. The same goes for H4FO (H4C15) and SCYA4L2 (CCL4L2).
-- When UniProt can't be read in full, or gives a name to a gene that HGNC does not list, the reply is now partial, says what is missing and offers the genes it could match, without choosing one. With `--disable-sources uniprot`, `get gene cMYC` still opens MYC, and the reply says that UniProt's names were not checked.
-- `search protein --gene TTF1` used to say the answer was for TTF1 even when the first protein belonged to NKX2-1. The reply now names both genes and explains that UniProt also matches synonyms. `--gene NF15S2`, another name for MST1, also names STK4. The order and total stay the same.
-- Disease searches count and list each ontology’s own terms. For example, `search disease fever` no longer lists the symptom as a MONDO disease. `get disease HP:0002047` now points to `get phenotype HP:0002047`.
-- **An empty drug search no longer looks up every name again.** BioMCP checks remaining spellings individually, including EMA names that differ by spaces or hyphens. An unfinished search with no matches omits `page` and `result.total`. Sources that require a total omit the entire `result`. A finished search still reports zero, even with a coverage warning.
-- **Hosted calls keep the answers that arrived in time.** When a source runs out of time, the reply names it, even if every source failed. The server allows one extra second to finish the reply. Source requests still stop at the deadline. If the server still has no reply, the timeout message gives the call's time limit and explains when a retry may help.
-- **Trial site counts now cover the trials the search lists.** In 1.0.2, `search trial --condition "multiple myeloma" --exact-condition --intervention bortezomib --exact-term` found 558 trials, but adding `--site-count` reported zero. Both searches now include the same registered spellings. If a lookup for a drug name such as Libtayo times out, the site count keeps the matches it found, names the unfinished lookup and says `partial`. If ClinicalTrials.gov fails on a later page of a long count, the reply now keeps the trials already read, says `partial` and gives both numbers, such as 1,000 of 1,001; before, the whole count failed.
-- **Every page of a CPIC search by brand name holds the drug's pairs.** `search pgx --source cpic --drug Coumadin --limit 1` finds warfarin's 7 drug-gene pairs, but the next page it offered said there were none. Plavix did the same with its second pair. The next page now asks for warfarin, the name CPIC uses, and keeps your other filters. A page you ask for by brand name with `--offset` finds the same pairs.
-- **A gene that CPIC lists under an older symbol opens.** CPIC still lists GBA1 as GBA. `get pgx --gene GBA --source cpic` said that CPIC has no gene record, although `search pgx` had just offered that command. It now opens the record under either name.
-- `search pgx --source cpic` answers sooner for a gene with many older symbols, because it asks CPIC for all of them in one request. ARX, which has 11, took 23 seconds and 24 requests. It now takes 3 requests. If CPIC can't be read for the older symbols, the reply says so and is no longer a complete zero.
-- `get phenotype HP:0001250 synonyms --source monarch` counts 3 synonyms, each with its relationship. It counted 6, because Monarch's reply lists each one twice, and the first page showed them without the relationship.
+This release fixes gene names that opened another gene, searches that listed or counted the wrong records, and drug searches that ran out of time. It answers both faults in issue 299. It removes no command, option or JSON field.
+
+### Genes
+
+- **A gene's other name opens that gene.** In 1.0.2, `get gene CISK` dropped the C and opened KCNE1. CISK is another name for SGK3, and that gene now opens. For a name that HGNC does not list, BioMCP checks UniProt's reviewed human records before it tries another spelling. When UniProt gives the name to several genes, as with CAPC, the reply lists them and chooses none.
+- **A name in a UniProt record that holds several genes opens the gene that carries it.** `get gene H2ABBD` opened H2AB2 and now opens H2AB3. H4FO (H4C15) and SCYA4L2 (CCL4L2) had the same fault.
+- **Trial and article searches know these names too.** `search trial --gene HER1` and `search article --gene HER1` now search for EGFR. In 1.0.2 they found nothing.
+- `search protein --gene TTF1` said its answer was for TTF1, although the first protein belongs to NKX2-1. The reply now names both genes and says that UniProt also matches other names.
+- When UniProt can't be read in full, or gives a name to a gene that HGNC does not list, the reply is `partial`, says what is missing and chooses no gene. It offers the genes it could match and keep.
+
+### Drugs and drug-gene pairs
+
+- **A drug search that finds nothing no longer looks up every name twice.** In 1.0.2, that kept `search drug "valproic acid" --source ema` busy until its 20-second limit. It now answers in about 5 seconds, and a repeat takes less than one. EMA names that differ only by a space or a hyphen are still found.
+- **A drug search that says it is unfinished no longer gives 0 as its total.** When it has found nothing, it leaves out `page`, `result.total` and the source's `count`. Sources that always give a total leave out `result`. A finished search still says 0.
+- **Every page of a CPIC search by brand name holds the drug's pairs.** `search pgx --source cpic --drug Coumadin --limit 1` finds warfarin's 7 drug-gene pairs, but the next page it offered said there were none. Plavix had the same fault.
+- **A gene that CPIC lists under an older symbol opens.** CPIC still lists GBA1 as GBA. `get pgx --gene GBA --source cpic` said that CPIC has no record of the gene. It now opens under either name.
+- When CPIC has nothing under a gene's approved symbol, `search pgx --source cpic` now asks for its older symbols in one request. ARX, which has 11, took 23 seconds and now takes about 2.
+
+### Diseases and phenotypes
+
+- **A disease search lists only the terms of the ontology you search.** `search disease fever` listed the symptom HP:0001945 as a MONDO disease and suggested a command that BioMCP refuses. `get disease HP:0002047` now points to `get phenotype HP:0002047`.
+- `get phenotype HP:0001250 synonyms --source monarch` counts 3 synonyms, each with its relationship. It counted 6, because Monarch lists each one twice.
+
+### Trials
+
+- **A trial site count covers the trials that the search lists.** `search trial --condition "multiple myeloma" --exact-condition --intervention bortezomib --exact-term` finds 558 trials, but with `--site-count` it reported none. Both now search the same registered spellings.
+- If ClinicalTrials.gov fails on a later page of a long site count, the reply keeps the trials already read, is `partial` and gives both numbers, such as 1,000 of 1,001. This needs a reliable total from an earlier page. Before, the whole count failed.
+
+### Servers that others connect to
+
+- **A call that runs out of time returns the answers that arrived.** The reply is `partial` and names each source that didn't answer in time. If none answered, it is `failed` and still names them. Before, the whole call could end in an error and lose what had arrived. The server allows one extra second to finish the reply; after that, the call can still time out.
+
+### What is different
+
+- Some replies that said `complete` now say `partial`, because something they needed was not read: a drug's other names, a gene name in UniProt, or an older symbol in CPIC. This includes label searches that did find labels. The reply says which part is missing.
+- With `--disable-sources uniprot`, `get gene cMYC` still opens MYC but is `partial`, because UniProt's names were not checked.
+- A gene name with another spelling, such as cMYC, can take a little longer, because UniProt is asked first.
+- A CPIC question now has one time limit for HGNC, UniProt and CPIC together. If HGNC's first download is slow, the reply can be `partial` or `failed` where 1.0.2 waited longer. Once the download has finished, asking again uses the saved copy.
+- `get drug "valproic acid" --source fda-drug-recall` is now `absent`. In 1.0.2 it ran out of time and was `failed`.
 
 ## 1.0.2 (2026-12-24)
 

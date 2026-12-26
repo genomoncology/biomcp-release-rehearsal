@@ -9,8 +9,14 @@
 - Main names 1.0.3, before anything else lands, so that the landing gate compares replies with the published 1.0.2.
 - A disease search lists only the chosen ontology's own terms, and no suggested command is refused.
 - A drug search that finds nothing answers in its normal time, however many names the drug has.
+- A hosted call returns the answers it has when its time runs out.
+- A site count counts the trials that the search lists.
+- CPIC pages by brand name, and genes CPIC lists under an older symbol, reach every row.
+- A gene's other name opens that gene, and never a different one.
 
-**Done when** all three have landed and Ian has been asked for his yes to publish.
+All seven landed on December 26, 2026 (1671 to 1677). Ian asked for the last four when the report's causes turned up related faults.
+
+**Done when** main is ready (1678), the release checks have passed on that commit, and Ian has been asked for his yes to publish.
 
 ## Promises
 
