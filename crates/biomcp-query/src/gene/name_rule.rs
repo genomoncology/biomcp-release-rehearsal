@@ -5,8 +5,8 @@
 //! against UniProt's human gene-name synonyms (PM, 2026-12-08).
 use biodata::{Gene, GeneMatch, GeneSymbol, MatchKind};
 use biomcp_adapters::{hgnc, uniprot};
-use biomcp_fetch::{Deadline, Find, KeyKind, Leg, RequestError};
-use biomcp_types::{Source, SourceOutcome};
+use biomcp_fetch::{CommandDeadline, Deadline, Find, KeyKind, Leg, RequestError};
+use biomcp_types::{Source, SourceOutcome, SourceState};
 
 use crate::{Ctx, Outcome, status};
 
@@ -85,18 +85,49 @@ pub(crate) fn run_named(
     run: impl Fn(&GeneSymbol) -> Outcome,
     offer: impl Fn(&GeneSymbol) -> crate::next::Step,
 ) -> Outcome {
-    let command = cx.fetch.command_deadline(cx.budget);
-    let mut deadline = command.deadline();
+    run_listed(cx, typed, at, found, run, offer, None)
+}
+
+/// A source that can say in one request which previous symbols it lists (1677).
+pub(crate) struct Listing<'a, 'f> {
+    /// The command's one deadline: the HGNC reads take what the source's reads leave of it.
+    pub(crate) deadline: Deadline<'a>,
+    /// Keep the symbols the source lists, in the order given, and settle the approved symbol's
+    /// reply when the source could not say.
+    pub(crate) keep: &'f dyn Fn(&mut Outcome, Vec<GeneSymbol>) -> Vec<GeneSymbol>,
+    /// The same question again, offered when HGNC could not check the previous symbols.
+    pub(crate) retry: crate::next::Step,
+}
+
+/// [`run_named`] with the source's own listing of previous symbols, when it has one.
+pub(crate) fn run_listed<'a>(
+    cx: &Ctx<'a>,
+    typed: &GeneSymbol,
+    at: biodata::Text,
+    found: impl Fn(&Outcome) -> bool,
+    run: impl Fn(&GeneSymbol) -> Outcome,
+    offer: impl Fn(&GeneSymbol) -> crate::next::Step,
+    listing: Option<Listing<'a, '_>>,
+) -> Outcome {
+    let within = listing.as_ref().map(|listing| listing.deadline);
+    let (command, mut deadline) = opened(cx, within);
     let mut problems = Vec::new();
     let mut named = gene_name(cx, typed, &mut deadline, &mut problems);
-    command.finish(deadline.remaining());
+    if let Some(command) = command {
+        command.finish(deadline.remaining());
+    }
     let mut out = run(named.symbol(typed));
     if let GeneName::One(gene) = &named.name
         && !found(&out)
     {
-        let (names, read) = previous_symbols(cx, gene, typed);
+        let (mut names, read) = previous_symbols(cx, gene, typed, within);
         if let (Some(row), Some(read)) = (named.source.as_mut(), read.as_ref()) {
             status::retain_source_state(row, read);
+        }
+        // A previous symbol HGNC could not check may be the one the source lists.
+        let mut unread = matches!(&read, Some(row) if row.state == SourceState::Failed);
+        if let Some(listing) = &listing {
+            names = (listing.keep)(&mut out, names);
         }
         for name in names {
             let again = run(&name);
@@ -114,7 +145,21 @@ pub(crate) fn run_named(
                 ));
             }
             out = again;
+            unread = false;
             break;
+        }
+        if let Some(listing) = listing.filter(|_| unread) {
+            if let Some(source) = named.source.as_mut() {
+                source.guide(format!(
+                    "HGNC could not be read to check the previous symbols of {}, so the source \
+                     may list the gene under one of them.",
+                    gene.symbol
+                ));
+            }
+            if out.status() == biomcp_types::Status::Complete {
+                out.next.push(listing.retry);
+            }
+            named.name = GeneName::Failed;
         }
     }
     status::append(&mut out.problems, problems);
@@ -133,12 +178,26 @@ pub(crate) fn run_named(
     out
 }
 
+/// The deadline a stage runs under: the command's own, or a new one to finish with the stage.
+fn opened<'a>(
+    cx: &Ctx<'a>,
+    within: Option<Deadline<'a>>,
+) -> (Option<CommandDeadline<'a>>, Deadline<'a>) {
+    if let Some(deadline) = within {
+        return (None, deadline);
+    }
+    let command = cx.fetch.command_deadline(cx.budget);
+    let deadline = command.deadline();
+    (Some(command), deadline)
+}
+
 /// The gene's previous HGNC symbols that HGNC names this gene alone by, the typed one first,
 /// and the HGNC row of the reads that checked them when any were read.
-fn previous_symbols(
-    cx: &Ctx<'_>,
+fn previous_symbols<'a>(
+    cx: &Ctx<'a>,
     gene: &Gene,
     typed: &GeneSymbol,
+    within: Option<Deadline<'a>>,
 ) -> (Vec<GeneSymbol>, Option<SourceOutcome>) {
     let mut names: Vec<&GeneSymbol> = gene
         .previous_symbols
@@ -149,11 +208,8 @@ fn previous_symbols(
     if names.is_empty() || cx.fetch.disabled(Source::Hgnc) {
         return (Vec::new(), None);
     }
-    let command = cx.fetch.command_deadline(cx.budget);
-    let leg = cx
-        .fetch
-        .leg(&hgnc::SPEC, command.deadline())
-        .fresh(cx.fresh);
+    let (command, deadline) = opened(cx, within);
+    let leg = cx.fetch.leg(&hgnc::SPEC, deadline).fresh(cx.fresh);
     let mut kept = Vec::new();
     let mut error = None;
     for name in names {
@@ -174,7 +230,9 @@ fn previous_symbols(
     }
     let remaining = leg.remaining();
     let read = status::source(Source::Hgnc, leg.finish(), error);
-    command.finish(remaining);
+    if let Some(command) = command {
+        command.finish(remaining);
+    }
     (kept, Some(read))
 }
 
