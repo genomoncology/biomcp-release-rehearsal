@@ -2,6 +2,8 @@
 
 ## 1.0.3
 
+- Disease searches count and list each ontology’s own terms. For example, `search disease fever` no longer lists the symptom as a MONDO disease. `get disease HP:0002047` now points to `get phenotype HP:0002047`.
+
 ## 1.0.2 (2026-12-24)
 
 This release fixes answers that came from the wrong record or gave a number without saying what it counted. It removes no command, option or JSON field.

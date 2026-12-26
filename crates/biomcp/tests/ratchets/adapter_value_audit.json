@@ -1378,6 +1378,14 @@
     },
     {
       "path": "crates/biomcp-query/src/prepare.rs",
+      "site": "disease_sources: GetDisease ( q ) , . . } = action & & let Ok ( id ) = q . id ( ) . as_str ( ) .",
+      "maximum": 1,
+      "class": "legitimate_absence",
+      "owner": "prepare.rs",
+      "reason": "Neither rule, not a publisher value: This reads the ID the caller typed, only after the request was refused, to choose a better next step. An ID that is not an HP ID goes on to the ordinary refusal that names the accepted sources, so nothing is lost or read as complete."
+    },
+    {
+      "path": "crates/biomcp-query/src/prepare.rs",
       "site": "selector_error: biodata : : Text > , _ > > ( ) ; let Ok ( values ) = values else { return UsageError : : arguments ( )",
       "maximum": 1,
       "class": "migrated",
