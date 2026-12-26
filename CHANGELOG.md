@@ -3,6 +3,9 @@
 ## 1.0.3
 
 - Disease searches count and list each ontology’s own terms. For example, `search disease fever` no longer lists the symptom as a MONDO disease. `get disease HP:0002047` now points to `get phenotype HP:0002047`.
+- **An empty drug search no longer looks up every name again.** BioMCP checks remaining spellings individually, including EMA names that differ by spaces or hyphens. An unfinished search with no matches omits `page` and `result.total`. Sources that require a total omit the entire `result`. A finished search still reports zero, even with a coverage warning.
+- **Hosted calls keep the answers that arrived in time.** When a source runs out of time, the reply names it, even if every source failed. The server allows one extra second to finish the reply. Source requests still stop at the deadline. If the server still has no reply, the timeout message gives the call's time limit and explains when a retry may help.
+- **Trial site counts now cover the trials the search lists.** In 1.0.2, `search trial --condition "multiple myeloma" --exact-condition --intervention bortezomib --exact-term` found 558 trials, but adding `--site-count` reported zero. Both searches now include the same registered spellings. If a lookup for a drug name such as Libtayo times out, the site count keeps the matches it found, names the unfinished lookup and says `partial`. If ClinicalTrials.gov fails on a later page of a long count, the reply now keeps the trials already read, says `partial` and gives both numbers, such as 1,000 of 1,001; before, the whole count failed.
 
 ## 1.0.2 (2026-12-24)
 

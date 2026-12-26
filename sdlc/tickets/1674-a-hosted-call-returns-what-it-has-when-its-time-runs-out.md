@@ -1,6 +1,7 @@
 # 1674 — A hosted call returns what it has when its time runs out
 
-Status: OPEN.
+Status: COMPLETE.
+Landed: 79ab3c923cbf1622718e32a6321ddd63468d7b37
 
 Kind: bug.
 Milestone: 1.0.3.
@@ -32,3 +33,19 @@ In `mcp/http/call.rs` the worker and the thread that waits for it share one end 
 - A hosted trial in real time, with a short `command_timeout_seconds` and a source that never answers: a partial or failed reply naming the source, not a JSON-RPC error. It fails on main.
 - A worker that never returns still gets the timeout error, within the deadline plus 2 seconds.
 - Stdio MCP and plain HTTP checked for the same fault: fix it there too if they have it, or say why they don't.
+
+## Where this stands
+
+Keep the source deadline and give the hosted server a short, separate wait for the command's reply.
+Remove the rule that discards a reply the moment source time runs out.
+Prove this with a silent local source and a blocked settings reader, and keep the replay, cancellation and capacity checks.
+
+On the original branch, `crates/biomcp/src/mcp/http/call.rs:252-262` uses the source deadline both to stop waiting and to reject a reply already received. The replay trial spends virtual time, so the wall clock never reaches that check. All hosted tool calls share this waiter, including calls that wait for a slot, use a longer source budget or pay for trial pacing. A slow last source can leave partial results or a failed command. A blocked settings read leaves no reply. Client departure and shutdown must still cancel work. Plain HTTP waits on `recv()` in the same file and stdio delivers `Event::Completed` in `mcp.rs` unless explicitly cancelled. Neither checks the source deadline again.
+
+On unchanged 1.0.2 code at `006578d0ad`, `BIOMCP_CASE_FILTERS="silent-source-at-deadline whole-call-deadline replay-partial-at-deadline" cargo test --locked -q -p biomcp --test cases` returned the bare `-32000 Tool deadline exceeded` for both hosted cases. The blocked reader returned after 2.035 seconds. The same silent proxy passed on stdio and plain HTTP, and the replay partial passed. The source expectation comes from `protein/slow-uniprot.yaml`.
+
+The hosted waiter now stops source work at the original deadline and allows one second from that deadline for the reply. An explicit cancel ends both waits. The fallback gives the effective budget and keeps its code, prefix and reason. Retry advice is conditional because `cache_request.rs` saves eligible source replies as they arrive, but a server can disable caching or fail to store a reply.
+
+The silent proxy now returns a failed command naming UniProt with `deadline-exceeded`. The blocked reader kept the typed error with the two-second budget and retry guidance, within four seconds, and the server answered again. Stdio, plain HTTP and replay still passed. The test uses isolated local sockets and the 1.0.2 source tree. No external source or public server was needed.
+
+The focused run passed with Rust 1.95.0. The case filters `mcp-hosted/ mcp-http/ mcp-parity/ mcp-call-queue/ protein/slow-uniprot` passed 254 cases, `mcp::` passed 9 unit tests, and fetch `transport:: record::command_budget:: quotas::` passed 39 tests. Two tests were already ignored. Formatting, Clippy and `make docs-check` passed. The first documentation run had an empty Git commit for tests that clone HEAD. The repeat used a snapshot verified against the worktree's Git tree. The full check and landing remain with the manager.
