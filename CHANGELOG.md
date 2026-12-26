@@ -2,6 +2,10 @@
 
 ## 1.0.3
 
+- `get gene CISK` used to drop the C and open KCNE1. BioMCP now checks exact names in reviewed human UniProt records first, so CISK opens SGK3 and CAPC offers both SMC4 and LRRC26. Article and trial searches now recognize HER1 as EGFR.
+- `get gene H2ABBD` used to open H2AB2, the first gene in a UniProt record that holds two. It now opens H2AB3, the gene that lists the name. The same goes for H4FO (H4C15) and SCYA4L2 (CCL4L2).
+- When UniProt can't be read in full, or gives a name to a gene that HGNC does not list, the reply is now partial, says what is missing and offers the genes it could match, without choosing one. With `--disable-sources uniprot`, `get gene cMYC` still opens MYC, and the reply says that UniProt's names were not checked.
+- `search protein --gene TTF1` used to say the answer was for TTF1 even when the first protein belonged to NKX2-1. The reply now names both genes and explains that UniProt also matches synonyms. `--gene NF15S2`, another name for MST1, also names STK4. The order and total stay the same.
 - Disease searches count and list each ontology’s own terms. For example, `search disease fever` no longer lists the symptom as a MONDO disease. `get disease HP:0002047` now points to `get phenotype HP:0002047`.
 - **An empty drug search no longer looks up every name again.** BioMCP checks remaining spellings individually, including EMA names that differ by spaces or hyphens. An unfinished search with no matches omits `page` and `result.total`. Sources that require a total omit the entire `result`. A finished search still reports zero, even with a coverage warning.
 - **Hosted calls keep the answers that arrived in time.** When a source runs out of time, the reply names it, even if every source failed. The server allows one extra second to finish the reply. Source requests still stop at the deadline. If the server still has no reply, the timeout message gives the call's time limit and explains when a retry may help.

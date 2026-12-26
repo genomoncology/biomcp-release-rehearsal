@@ -1217,14 +1217,6 @@
       "reason": "Neither rule, not a publisher value: The optional disclosure or projection parses an already checked identifier or bounded text. Its absence does not remove the independently retained source record or its existing source problems."
     },
     {
-      "path": "crates/biomcp-query/src/gene/name_rule.rs",
-      "site": "uniprot_synonyms: Vec < ( Gene , GeneMatch ) > , RequestError > { let Ok ( symbol ) = text . parse : : < GeneSymbol > ( )",
-      "maximum": 1,
-      "class": "legitimate_absence",
-      "owner": "gene",
-      "reason": "Neither rule, not a publisher value: A typed name that is not a gene symbol cannot be a UniProt gene-name synonym; the reply keeps HGNC's own answer for it."
-    },
-    {
       "path": "crates/biomcp-query/src/gwas/next.rs",
       "site": "search: { let key = serde_json : : to_string ( & request ) . ok ( )",
       "maximum": 1,

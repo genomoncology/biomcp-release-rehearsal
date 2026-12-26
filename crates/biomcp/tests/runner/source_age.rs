@@ -7,6 +7,8 @@ mod disease_validity;
 mod empty_openfda;
 #[path = "source_age/fda_record_age.rs"]
 mod fda_record_age;
+#[path = "source_age/gene_names.rs"]
+mod gene_names;
 #[path = "source_age/name_recovery.rs"]
 mod name_recovery;
 #[path = "source_age/named_calls.rs"]
@@ -102,6 +104,7 @@ pub(super) fn trials() -> Vec<libtest_mimic::Trial> {
     list.extend(cpic::trials());
     list.extend(empty_openfda::trials());
     list.extend(fda_record_age::trials());
+    list.extend(gene_names::trials());
     list
 }
 fn restored() -> Check {

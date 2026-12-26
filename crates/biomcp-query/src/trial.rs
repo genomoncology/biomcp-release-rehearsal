@@ -14,7 +14,7 @@ mod site_count;
 mod variant_spellings;
 use crate::{Action, Ctx, Outcome, status};
 
-use biomcp_adapters::{ctgov, hgnc};
+use biomcp_adapters::ctgov;
 use biomcp_types::{
     GeneResolution, ReplyData, Request, ResolvedSearch, Source, SourceState, Status, StepKind,
     TrialPage, TrialSearch,
@@ -463,31 +463,19 @@ fn gene<'a>(
     let Some(input) = query.gene() else {
         return Some(None);
     };
-    let leg = cx.fetch.leg(&hgnc::SPEC, *deadline).fresh(cx.fresh);
-    let started = leg.remaining();
-    let result = crate::gene::resolve(&leg, input);
-    *deadline = deadline.after_stage(started.saturating_sub(leg.remaining()));
-    let error = result.as_ref().err().copied();
-    outcome
-        .sources
-        .push(status::source(Source::Hgnc, leg.finish(), error));
-    match result {
-        Ok(mapped) => {
-            outcome.problems.extend(mapped.problems);
-            match mapped.value {
-                GeneResolution::Resolved { gene, .. } => Some(Some(gene.symbol.to_string())),
-                resolution => {
-                    crate::status::item(outcome, true, false, true);
-                    if let ReplyData::TrialPage {
-                        body: Some(body), ..
-                    } = &mut outcome.body
-                    {
-                        body.gene_resolution = Some(resolution);
-                    }
-                    None
-                }
+    match crate::gene::get::search_identity(cx, input, deadline, outcome) {
+        Ok(Some(GeneResolution::Resolved { gene, .. })) => Some(Some(gene.symbol.to_string())),
+        Ok(Some(resolution)) => {
+            crate::status::item(outcome, true, false, true);
+            if let ReplyData::TrialPage {
+                body: Some(body), ..
+            } = &mut outcome.body
+            {
+                body.gene_resolution = Some(resolution);
             }
+            None
         }
+        Ok(None) => None,
         Err(error) => {
             outcome.local = status::local(error);
             None
